@@ -27,9 +27,20 @@ def discover(html):
  if set(parts)!={0,1,2} or len(versions)!=1:raise ValueError('Need all three files from the same release')
  date,suffix=next(iter(versions));text=' '.join(p.text)
  dates=re.findall(r'(\d{4})年\s*(\d{1,2})月\s*(\d{1,2})日\s*登録',text)
- if not any(datetime.date(*map(int,x)).isoformat()==date for x in dates):raise ValueError('Page and filenames disagree')
  expiry=re.search(r'(\d{4})年\s*(\d{1,2})月\s*失効',text)
- return parts,date,('%s-%02d'%(expiry[1],int(expiry[2]))) if expiry else None
+ if dates:
+  if not any(datetime.date(*map(int,x)).isoformat()==date for x in dates):raise ValueError('Page and filenames disagree')
+ else:
+  # Monthly expiration releases omit the registration date in the page heading.
+  # Use the three ZIPs' agreed release date, not the month of the expirations.
+  months={datetime.date(int(y),int(m),1) for y,m in re.findall(r'(\d{4})年\s*(\d{1,2})月\s*失効反映分',text)}
+  if len(months)!=1:raise ValueError('Page and filenames disagree')
+  month=next(iter(months))
+  following=datetime.date(month.year+(month.month==12),month.month%12+1,1)
+  if date[:7]!=following.isoformat()[:7]:raise ValueError('Page and filenames disagree')
+  expiry_month=month.isoformat()[:7]
+  return parts,date,expiry_month
+ return parts,date,datetime.date(int(expiry[1]),int(expiry[2]),1).isoformat()[:7] if expiry else None
 def fetch(url,limit):
  with urllib.request.urlopen(urllib.request.Request(url,headers={'User-Agent':'BoujoAdvisor-FAMIC-Update/1.0'}),timeout=45) as r:
   if urllib.parse.urlsplit(r.url).hostname!='www.acis.famic.go.jp':raise ValueError('Unexpected redirect host')
