@@ -33,7 +33,14 @@ table{width:100%;border-collapse:collapse;font-size:13px}th,td{padding:8px 5px;b
  #history th,#history td,#list th,#list td{padding:12px 8px}
 }
 </style>
-<link rel="stylesheet" href="./farm-ui.css?v=1"><script src="./farm-ui.js?v=1"></script></head>
+<link rel="stylesheet" href="./farm-ui.css?v=1"><script src="./farm-ui.js?v=1"></script><link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="./farm-icon-32.png">
+<link rel="apple-touch-icon" sizes="180x180" href="./farm-icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="農業日誌AI">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+</head>
 <body>
 <header><div class="app-brand"><svg class="ui-icon brand-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21V11M12 13C4 14 2 9 3 4c6-1 10 3 9 9zM12 10c0-6 4-8 9-7 0 6-3 9-9 9"></path></svg><h1>農業日誌AI/防除管理</h1><small>水耕小ネギ・ハウス全体</small></div><button id="headerSync" class="secondary" type="button">同期状態</button></header>
 <nav id="nav"><button data-tab="home" class="active"><svg class="ui-icon " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10l9-7 9 7M5 9v12h5v-7h4v7h5V9"></path></svg>ホーム</button><button data-tab="history"><svg class="ui-icon " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="1"></rect><path d="M9 8h6M9 12h6M9 16h4"></path></svg>履歴</button><button data-tab="list"><svg class="ui-icon " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5h12M9 12h12M9 19h12M3 5h1M3 12h1M3 19h1"></path></svg>農薬一覧</button></nav>

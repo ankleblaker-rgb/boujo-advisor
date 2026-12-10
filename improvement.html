@@ -15,7 +15,14 @@ input#issuePriority{margin-top:8px;max-width:180px}.card-priority{font-size:.875
 html:has(body.is-reordering){overscroll-behavior:none}
 @media(max-width:650px){.card-open{padding:19px}.reorder-tools{padding:6px 10px}.drag-handle,.order-step{padding:7px 10px}}
 
-</style><link rel="stylesheet" href="./farm-ui.css?v=1"><script src="./farm-ui.js?v=1"></script></head>
+</style><link rel="stylesheet" href="./farm-ui.css?v=1"><script src="./farm-ui.js?v=1"></script><link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="./farm-icon-32.png">
+<link rel="apple-touch-icon" sizes="180x180" href="./farm-icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="農業日誌AI">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+</head>
 <body>
 <header class="app-header"><div class="header-inner"><div class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 22V10M12 15C5 16 3 10 3 5c7 0 10 4 9 10Zm0-5c0-6 5-8 9-8 0 6-3 10-9 8Z"/></svg><div><p>農業日誌AI</p><h1>ファーム改善管理</h1></div></div><button id="settingsTop" class="header-button" type="button">設定・共有保存</button></div></header>
 <div id="syncBar" class="sync-bar" role="status" aria-live="polite">共有保存に接続しています…</div>

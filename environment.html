@@ -92,7 +92,14 @@ summary{min-height:44px;padding:10px 0;font-weight:700;cursor:pointer}button:foc
  #temperatureChart svg text{font-size:13px}
 }
 </style>
-<link rel="stylesheet" href="./farm-ui.css?v=1"><script src="./farm-ui.js?v=1"></script></head>
+<link rel="stylesheet" href="./farm-ui.css?v=1"><script src="./farm-ui.js?v=1"></script><link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="./farm-icon-32.png">
+<link rel="apple-touch-icon" sizes="180x180" href="./farm-icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="農業日誌AI">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+</head>
 <body>
 <header><div class="app-brand"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21V11M12 13C4 14 2 9 3 4c6-1 10 3 9 9zM12 10c0-6 4-8 9-7 0 6-3 9-9 9"/></svg><div><h1>農業日誌AI/養液管理</h1><small>日々の作業・気づきを記録</small></div></div><div class="env-header-actions"><button id="envSyncButton" class="light" type="button" onclick="showView('settings')">端末保存</button><button class="light" onclick="showView('settings')">データ管理</button></div></header>
 <main class="app">
