@@ -15,7 +15,7 @@ input#issuePriority{margin-top:8px;max-width:180px}.card-priority{font-size:.875
 html:has(body.is-reordering){overscroll-behavior:none}
 @media(max-width:650px){.card-open{padding:19px}.reorder-tools{padding:6px 10px}.drag-handle,.order-step{padding:7px 10px}}
 
-</style></head>
+</style><link rel="stylesheet" href="./farm-ui.css?v=1"><script src="./farm-ui.js?v=1"></script></head>
 <body>
 <header class="app-header"><div class="header-inner"><div class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 22V10M12 15C5 16 3 10 3 5c7 0 10 4 9 10Zm0-5c0-6 5-8 9-8 0 6-3 10-9 8Z"/></svg><div><p>農業日誌AI</p><h1>ファーム改善管理</h1></div></div><button id="settingsTop" class="header-button" type="button">設定・共有保存</button></div></header>
 <div id="syncBar" class="sync-bar" role="status" aria-live="polite">共有保存に接続しています…</div>
@@ -510,7 +510,7 @@ async function route(){
   draft=before?clone(before):blankIssue();editing=!before;dirty=!before;$('detailPanel').hidden=false;renderDetail();$('detailHeading').focus({preventScroll:true});
  }else if(signedIn&&view!=='detail'){$('listPanel').hidden=false;renderList();$('listHeading').focus({preventScroll:true});}
  for(const[key,active]of[['navList',view==='list'||view==='detail'],['navHistory',view==='history'],['navSettings',view==='settings']])if(active)$(key).setAttribute('aria-current','page');else $(key).removeAttribute('aria-current');
- window.scrollTo({top:0,behavior:'instant'});
+ FarmUI.changed(hash);window.scrollTo({top:0,behavior:'instant'});
 }
 function go(hash){if(location.hash==='#'+hash){lastHash='';route();}else location.hash=hash;}
 function exportBackup(){
@@ -572,9 +572,12 @@ async function start(){
  try{cloud=await connectCloud(store,drawAuth,dataChanged,showConflict);drawAuth(state);}
  catch(e){$('syncBar').textContent='共有保存へ接続できません。通信環境を確認して再読み込みしてください。';$('syncBar').className='sync-bar error';$('loginHelp').textContent='記録は消していません。接続回復後に再読み込みしてください。';$('cloudDetail').textContent=errorMessage(e);}
 }
+
+FarmUI.mount({id:'improvement',name:'経営改善',root:'list',hub:'./farm-home.html',nativeHistory:false,read:()=>lastHash||'list',go:async target=>{history.pushState(null,'','#'+target);await route()},canLeave:async()=>{if(!dirty)return true;if(!await ask('変更が未保存です','保存せずに画面を移動しますか？','保存せずに移動'))return false;dirty=false;return true},status:'#settingsTop',names:{list:'課題一覧',history:'完了履歴',settings:'設定・バックアップ',new:'課題の追加'},viewLabel:v=>v.startsWith('issue/')?'課題の詳細':null,oldBacks:['#back','#settingsBack']});
 start();
 
 </script></body></html>
+
 
 
 

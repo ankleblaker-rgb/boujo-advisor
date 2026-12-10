@@ -1,0 +1,784 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>農業日誌AI/養液管理</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;background:#fff;font-family:-apple-system,BlinkMacSystemFont,"Noto Sans JP",sans-serif;color:#26352b}
+  .app{max-width:720px;margin:auto;padding:16px}
+  h1{font-size:22px;margin:4px 0 14px;color:#247a43}
+  .card{border:1px solid #d9e7dc;border-radius:14px;padding:14px;margin-bottom:14px;background:#fff}
+  .date-row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .date{font-size:19px;font-weight:700}
+  button{border:0;border-radius:10px;padding:10px 14px;font-size:15px;font-weight:700;cursor:pointer}
+  .green{background:#2f8f50;color:#fff}
+  .light{background:#edf7ef;color:#247a43}
+  .weather{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:12px}
+  .weather div{background:#f5faf6;padding:10px;border-radius:10px}
+  .weather b{display:block;font-size:12px;color:#64806d;margin-bottom:3px}
+  .weather span{font-size:16px;font-weight:700}
+  .source{font-size:11px;color:#718078;margin-top:9px}
+  .entry{display:flex;gap:10px;margin:13px 0}
+  .time{min-width:48px;font-weight:700;color:#247a43;font-size:13px;padding-top:4px}
+  .entry-body{flex:1;background:#f7faf7;border-left:4px solid #62a875;border-radius:0 10px 10px 0;padding:10px}
+  .tags{font-size:12px;color:#247a43;font-weight:700;margin-bottom:5px}
+  .text{font-size:15px;line-height:1.55}
+  .original{font-size:11px;color:#78837d;margin-top:7px}
+  .empty{color:#718078;text-align:center;padding:20px 5px}
+  .input-title{font-weight:700;margin-bottom:8px;color:#247a43}
+  textarea{width:100%;min-height:105px;border:2px solid #bcd8c4;border-radius:12px;padding:12px;font-size:16px;resize:vertical;outline:none}
+  textarea:focus{border-color:#2f8f50}
+  .actions{display:flex;gap:8px;margin-top:9px}
+  .actions button:first-child{flex:1}
+  .hint{font-size:12px;color:#718078;margin-top:8px;line-height:1.5}
+  .notice{font-size:12px;background:#fff8e8;border:1px solid #f0d9a2;border-radius:10px;padding:9px;margin-bottom:14px}
+  .delete{background:transparent;color:#b35b5b;padding:4px 6px;font-size:12px}
+
+  .date-picker-btn{background:#edf7ef;color:#247a43;border:0;border-radius:10px;padding:10px 14px;font-size:17px;font-weight:800;cursor:pointer}
+  .hidden-date{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}
+  .history-detail{margin-top:12px;border-top:1px solid #d9e7dc;padding-top:12px}
+  .history-title{font-weight:800;color:#247a43;margin-bottom:7px}
+  .search-box{display:flex;gap:8px;margin-top:8px}.search-box input{flex:1;border:2px solid #bcd8c4;border-radius:10px;padding:10px 12px;font-size:16px;outline:none}.search-box input:focus{border-color:#2f8f50}.search-result{margin-top:10px}.result-meta{font-size:12px;color:#718078;margin-bottom:4px}.auto-tags{font-size:12px;color:#5f7b68;margin-top:6px}.tag-chip{display:inline-block;background:#edf7ef;color:#247a43;border-radius:999px;padding:3px 7px;margin:2px 3px 0 0}
+  @media(min-width:600px){.weather{grid-template-columns:repeat(5,1fr)}}
+</style><style>
+:root{color-scheme:light;--green:#16834b;--ink:#18352a;--line:#d8e6de}
+body{color:var(--ink);font-family:system-ui,-apple-system,"Noto Sans JP",sans-serif;padding-bottom:calc(100px + env(safe-area-inset-bottom));overflow-wrap:anywhere}
+header{background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px 16px}
+.app-brand{display:flex;align-items:center;gap:10px;min-width:0}.app-brand h1{font-size:21px;color:var(--green);margin:0}.app-brand small{display:block;color:#52695b;font-size:13px;margin-top:3px}.ui-icon{width:28px;height:28px;display:block;flex:none}
+.app{max-width:760px;padding:14px;margin:auto}.view[hidden]{display:none!important}
+h2{font-size:25px;margin:6px 0 24px}h3{font-size:16px;margin:4px 0 8px}.muted,.hint,.source{color:#64766c}.muted{font-size:13px}
+.card{border:1px solid var(--line);border-radius:4px;padding:14px;margin:10px 0;box-shadow:0 1px 3px #0000000a}.input-title{display:block;color:var(--ink);font-size:15px}
+button{border-radius:4px;min-height:44px;max-width:100%;overflow-wrap:anywhere;font-family:inherit}.green{background:var(--green)}.light,.date-picker-btn{border:1px solid var(--green);border-radius:4px;background:#fff;color:var(--green)}
+.work-actions{display:grid;gap:14px}.work-action{width:100%;min-height:98px;display:flex;align-items:center;text-align:left;gap:14px;padding:20px 16px;border:1px solid var(--green);background:#fff;color:var(--ink);font-size:20px;font-weight:700}
+.work-action>span:nth-child(2){flex:1;min-width:0}.work-action>span:first-child{width:30px;flex:none}.work-action small{display:block;font-size:13px;font-weight:400;margin-top:6px}.work-main{background:var(--green);color:#fff}.work-tint{background:#edf8ef}
+.work-last{margin:24px 0;padding:18px 0;border-block:1px solid var(--line)}.work-last p{font-size:19px;font-weight:700}
+#nav{position:fixed;inset:auto 0 0;z-index:10;display:flex;border-top:1px solid var(--line);background:#fff;padding:8px 10px calc(8px + env(safe-area-inset-bottom));gap:8px}
+#nav button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;flex:1;min-width:0;min-height:55px;border:0;background:#fff;color:var(--green);font-size:14px}
+#nav .ui-icon{width:22px;height:22px}#nav button[aria-current="page"]{background:#edf7f0;color:#126c3e;border-bottom:3px solid var(--green);border-radius:0}
+textarea,.search-box input{border:1px solid #b9cdbf;border-radius:4px;font-family:inherit;min-width:0;max-width:100%;outline:revert}textarea{min-height:150px}
+.weather{grid-template-columns:repeat(2,minmax(0,1fr))}.weather div{border-radius:0;background:#f4faf6;border-left:3px solid var(--green)}.weather div:first-child{grid-column:1/-1}.weather b{color:#64766c}.weather span{font-size:16px}
+.entry-body{min-width:0;border-color:var(--green);border-radius:0;background:#f4faf6}.time,.tags{color:#126c3e}.tag-chip{border-radius:3px;background:#e9f5ed;color:#126c3e}
+.search-result .entry{flex-direction:column;gap:4px}.search-result .time{padding:0}.search-result .time br{display:none}.search-result .time br:after{content:" "}
+summary{min-height:44px;padding:10px 0;font-weight:700;cursor:pointer}button:focus-visible,summary:focus-visible{outline:3px solid #8bbc9f;outline-offset:3px}
+.back{border:0;background:#fff;color:var(--green);padding:0 6px;margin-bottom:12px}.settings-actions{display:grid;gap:10px}.actions button{min-height:48px}.delete{border:1px solid #b35b5b;border-radius:4px;padding:8px 10px;margin-top:8px}.history-detail{border-color:var(--line)}
+@media(min-width:600px){.weather{grid-template-columns:repeat(5,minmax(0,1fr))}.weather div:first-child{grid-column:auto}}
+@media(max-width:400px){header{padding:16px 12px}header h1,.app-brand h1{font-size:18px}header button{font-size:12px;padding:8px}.app{padding:12px}.work-action{font-size:18px;padding:18px 12px;gap:10px}.date-picker-btn{font-size:16px}.search-box{gap:6px}}
+@media(prefers-reduced-motion:no-preference){button{transition:background-color .15s}button:hover{filter:brightness(.97)}}
+</style>
+<style>
+.measure-house{min-width:0;border:1px solid var(--line);border-radius:4px;margin:14px 0;padding:14px}.measure-house legend{font-size:18px;font-weight:700;color:var(--green);padding:0 6px}
+.measure-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.measure-grid label,.measure-datetime label{display:block;font-weight:700;font-size:14px;min-width:0}
+.measure-grid small{font-weight:400;font-size:11px}.measure-grid input,.measure-datetime input{display:block;width:100%;min-width:0;max-width:100%;min-height:46px;margin-top:6px;padding:10px 6px;border:1px solid #b9cdbf;border-radius:4px;font:inherit;font-size:16px;background:#fff;color:var(--ink)}
+.measure-datetime{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}.text{white-space:pre-wrap}.measure-table{width:100%;border-collapse:collapse;font-size:13px;margin:10px 0}.measure-table th,.measure-table td{padding:7px 4px;text-align:left;border-bottom:1px solid var(--line)}.measure-table th{color:#126c3e;font-weight:700}.measure-edit{margin:6px 0}.measure-house:focus-within{border-color:var(--green)}
+@media(max-width:360px){.measure-house{padding:10px 8px}.measure-grid{gap:6px}.measure-grid label{font-size:12px}}
+</style><style>.env-header-actions{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}.env-sync-actions{display:flex;flex-wrap:wrap;gap:8px}#envSyncStatus{font-weight:700;color:#126c3e}#envConflict pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px}#envConflict[hidden]{display:none!important}header{flex-wrap:wrap}.env-header-actions button{font-size:12px;padding:8px}#envSyncSettings{scroll-margin-top:12px}</style><style>.temperature-controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:14px 0}.temperature-controls label{font-size:13px;flex:none}.temperature-controls input{font:inherit;min-height:44px;min-width:0;flex:1;width:140px;padding:8px;border:1px solid #b9cdbf;border-radius:4px;background:#fff;color:#18352a}.temperature-controls button{min-width:44px}.temperature-legend{display:flex;gap:18px;flex-wrap:wrap;font-size:13px;margin:10px 0}.temperature-legend span{display:flex;align-items:center;gap:6px}.temperature-legend i{display:inline-block;width:16px;height:3px}.temperature-high{background:#d32f2f}.temperature-low{background:#1976d2}#temperatureChart{width:100%;min-width:0}#temperatureChart svg{display:block;max-width:100%;width:100%;height:260px}#temperatureChart g[role=button]{cursor:pointer}#temperatureChart g[role=button]:focus-visible{outline:2px solid #16834b}#temperatureSelected{font-weight:600;min-height:22px}#temperatureFill{width:100%}#temperatureTableBody td{font-variant-numeric:tabular-nums}</style><style id="desktop-work-layout">
+/* Match the shipping app's compact desktop actions and wide records. */
+@media(min-width:720px){
+ .app{max-width:1240px;padding:24px 20px}
+ header{padding-left:max(16px,calc((100vw - 1200px)/2));padding-right:max(16px,calc((100vw - 1200px)/2))}
+ #nav{padding-left:max(12px,calc((100vw - 1240px)/2));padding-right:max(12px,calc((100vw - 1240px)/2))}
+ #measure,#record{max-width:880px;margin-inline:auto}
+
+ #home .work-actions{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+ #home .work-action{min-height:76px;padding:12px 14px;gap:10px;font-size:16px;line-height:1.4}
+ #home .work-action>span:first-child{width:22px}
+ #home .work-action .ui-icon{width:22px;height:22px}
+ #home .work-action small{font-size:12px;margin-top:3px}
+ #history .text,#today .text{font-size:16px}
+ .measure-table{font-size:16px}
+ .measure-table th,.measure-table td{padding:12px 8px}
+ #temperatureChart svg text{font-size:13px}
+}
+</style>
+<link rel="stylesheet" href="./farm-ui.css?v=1"><script src="./farm-ui.js?v=1"></script></head>
+<body>
+<header><div class="app-brand"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21V11M12 13C4 14 2 9 3 4c6-1 10 3 9 9zM12 10c0-6 4-8 9-7 0 6-3 9-9 9"/></svg><div><h1>農業日誌AI/養液管理</h1><small>日々の作業・気づきを記録</small></div></div><div class="env-header-actions"><button id="envSyncButton" class="light" type="button" onclick="showView('settings')">端末保存</button><button class="light" onclick="showView('settings')">データ管理</button></div></header>
+<main class="app">
+<section id="home" class="view">
+  <p id="workToday" class="muted"></p><h2>何を記録しますか？</h2>
+  <div class="work-actions">
+  <button type="button" class="work-action work-main" onclick="showView('measure')"><span><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6M10 3v7L4 20h16l-6-10V3M8 15h8"/></svg></span><span>養液測定<small>pH・EC・水温をまとめて入力</small></span><span aria-hidden="true">→</span></button><button type="button" class="work-action work-tint" onclick="showView('record')"><span><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="15" height="18" rx="1"/><path d="M8 3v18M3 7h4M3 12h4M3 17h4M11 8h6M11 12h6M11 16h4"/></svg></span><span>日誌を記録<small>作業・気づきをそのまま残す</small></span><span aria-hidden="true">→</span></button>
+  <button type="button" class="work-action work-tint" onclick="showView('history')"><span><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="10" r="6"/><path d="M15 15l6 6"/></svg></span><span>過去の日誌を探す<small>日付・キーワード・月別気温から確認</small></span><span aria-hidden="true">→</span></button>
+  
+  </div>
+  <div class="work-last"><span class="muted">今日の記録</span><p id="todaySummary"></p><button class="light" onclick="showView('today')">タイムラインを見る →</button></div>
+  <details class="card" open><summary>今日の気象</summary>
+  <button class="light" onclick="loadWeather()">気象データを更新</button>
+  <div class="weather" id="weather">
+  <div><b>天気</b><span>取得中…</span></div><div><b>最高気温</b><span>—</span></div><div><b>最低気温</b><span>—</span></div><div><b>降水量</b><span>—</span></div><div><b>平均湿度</b><span>—</span></div>
+  </div><div class="source" id="source" role="status"></div></details>
+</section>
+<section id="measure" class="view" hidden>
+<button class="back" type="button" onclick="showView('home')">← ホーム</button>
+<h2 id="measureHeading">1〜4棟の計測を記録</h2>
+<p class="hint">測った値を入力してください。未計測の欄は空欄のまま保存できます。ECの単位はmS/cmです。</p>
+<form id="measureForm" onsubmit="event.preventDefault();saveMeasurements()">
+<div class="measure-datetime"><label for="measureDate">計測日<input id="measureDate" type="date" required></label><label for="measureTime">計測時刻<input id="measureTime" type="time" required></label></div>
+<fieldset class="measure-house"><legend>1棟目</legend><div class="measure-grid"><label for="ph1">pH<input id="ph1" type="number" inputmode="decimal" min="0" max="14" step="any" placeholder="例：6.2"></label><label for="ec1">EC <small>mS/cm</small><input id="ec1" type="number" inputmode="decimal" min="0" step="any" placeholder="例：1.5"></label><label for="temp1">水温 <small>℃</small><input id="temp1" type="number" inputmode="decimal" step="any" placeholder="例：20.5"></label></div></fieldset>
+<fieldset class="measure-house"><legend>2棟目</legend><div class="measure-grid"><label for="ph2">pH<input id="ph2" type="number" inputmode="decimal" min="0" max="14" step="any" placeholder="例：6.2"></label><label for="ec2">EC <small>mS/cm</small><input id="ec2" type="number" inputmode="decimal" min="0" step="any" placeholder="例：1.5"></label><label for="temp2">水温 <small>℃</small><input id="temp2" type="number" inputmode="decimal" step="any" placeholder="例：20.5"></label></div></fieldset>
+<fieldset class="measure-house"><legend>3棟目</legend><div class="measure-grid"><label for="ph3">pH<input id="ph3" type="number" inputmode="decimal" min="0" max="14" step="any" placeholder="例：6.2"></label><label for="ec3">EC <small>mS/cm</small><input id="ec3" type="number" inputmode="decimal" min="0" step="any" placeholder="例：1.5"></label><label for="temp3">水温 <small>℃</small><input id="temp3" type="number" inputmode="decimal" step="any" placeholder="例：20.5"></label></div></fieldset>
+<fieldset class="measure-house"><legend>4棟目</legend><div class="measure-grid"><label for="ph4">pH<input id="ph4" type="number" inputmode="decimal" min="0" max="14" step="any" placeholder="例：6.2"></label><label for="ec4">EC <small>mS/cm</small><input id="ec4" type="number" inputmode="decimal" min="0" step="any" placeholder="例：1.5"></label><label for="temp4">水温 <small>℃</small><input id="temp4" type="number" inputmode="decimal" step="any" placeholder="例：20.5"></label></div></fieldset>
+<label class="input-title" for="measureMemo">計測メモ（任意）</label><textarea id="measureMemo" placeholder="培養液の補充・調整、気づいたことなど"></textarea>
+<div class="actions"><button class="green" id="measureSave" type="submit">計測値を保存する</button><button class="light" type="button" onclick="resetMeasurements(true)">入力をクリア</button></div>
+<p id="measureStatus" class="hint" role="status" aria-live="polite"></p>
+<button class="light" type="button" onclick="openMeasurementHistory()">保存した計測値を見る →</button>
+</form></section>
+<section id="record" class="view" hidden>
+  <button class="back" onclick="showView('home')">← ホーム</button><h2>日誌を記録</h2>
+  <div class="card"><label class="input-title" for="memo">今気づいたことを入力</label>
+  <textarea id="memo" placeholder="例：谷下ベンチ、アザミウマが少し増えている感じ"></textarea>
+  <div class="actions"><button class="green" onclick="saveEntry()">日誌を保存する</button><button class="light" onclick="clearMemo()">クリア</button></div>
+  <p id="saveStatus" class="hint" role="status" aria-live="polite"></p>
+  <div class="hint">スマホのキーボードのマイクで音声入力できます。<br>時刻・カテゴリー・タグは保存時に自動で付きます。</div></div>
+</section>
+<section id="today" class="view" hidden>
+  <button class="back" onclick="showView('home')">← ホーム</button><h2>今日のタイムライン</h2>
+  <button class="green" onclick="showView('record')">＋ 日誌を記録</button>
+  <div class="card"><div id="timeline"></div></div>
+  <details class="card"><summary>今日の記録の管理</summary><button class="delete" onclick="clearAll()">今日の記録を全削除</button></details>
+</section>
+<section id="history" class="view" hidden>
+  <h2>日誌・測定の履歴</h2>
+  <div class="card" id="monthlyMeasurements" aria-labelledby="measurementMonthHeading">
+    <h3 id="measurementMonthHeading">月別の測定履歴</h3>
+    <div class="temperature-controls">
+      <button id="measurementMonthPrev" class="light" type="button" aria-label="測定履歴の前の月">‹</button>
+      <label for="measurementMonth">測定月</label><input id="measurementMonth" type="month" min="1900-01" max="2199-12">
+      <button id="measurementMonthNext" class="light" type="button" aria-label="測定履歴の次の月">›</button>
+    </div>
+    <p id="measurementMonthSummary" class="hint" role="status"></p>
+    <p class="hint">選択した月の測定をすべて、新しい日時順に表示します。</p>
+    <div id="measurementMonthList"></div>
+  </div>
+
+<div class="card" id="monthlyTemperature"><h3>月別の気温</h3><div class="temperature-controls"><button id="temperaturePrev" class="light" type="button" aria-label="前の月">‹</button><label for="temperatureMonth">対象月</label><input id="temperatureMonth" type="month"><button id="temperatureNext" class="light" type="button" aria-label="次の月">›</button></div><div class="temperature-legend"><span><i class="temperature-high"></i>最高気温</span><span><i class="temperature-low"></i>最低気温</span></div><div id="temperatureChart"></div><p id="temperatureEmpty" class="hint" hidden></p><p id="temperatureSelected" class="hint" aria-live="polite"></p><p id="temperatureCaption" class="hint"></p><button id="temperatureFill" class="light" type="button">気象データを再取得</button><p id="temperatureFetchStatus" class="hint" role="status"></p><details><summary>日ごとの気温を表で見る</summary><table class="measure-table"><thead><tr><th>日</th><th>最高気温</th><th>最低気温</th></tr></thead><tbody id="temperatureTableBody"></tbody></table></details><p class="source">未取得分は対象月を開くと自動取得します。東庄町近郊／Open-Meteoの気象モデル・解析値。未取得日は線が途切れます。未来日は表示しません。</p></div>
+  <div class="card"><label class="input-title" for="searchInput">キーワードで探す</label>
+  <div class="search-box"><input id="searchInput" type="search" placeholder="例：アザミウマ、コルト、谷下、収穫" onkeydown="if(event.key==='Enter')searchEntries()"><button class="light" onclick="searchEntries()">検索</button></div>
+  <div class="hint">本文・日付・カテゴリー・自動タグから検索できます。</div><div id="searchResult" class="search-result" aria-live="polite"></div></div>
+  <div class="card"><div class="input-title">日付で探す</div><button class="date-picker-btn" id="datePickerBtn" onclick="openDatePicker()"><span id="selectedDateLabel"></span> ▾</button>
+  <input id="datePicker" type="date" class="hidden-date" aria-label="履歴の日付" onchange="selectDateFromPicker(this.value)">
+  <div class="history-detail"><h3>この日の気象</h3><div id="historyWeather" class="weather"></div><p id="historyWeatherSource" class="source" role="status"></p><button class="light" type="button" onclick="ensureWeatherDay(selectedHistoryDate,true)">この日の気象を更新</button></div><div class="history-detail" id="historyDetail"></div></div>
+</section>
+<section id="settings" class="view" hidden>
+  <h2>バックアップ・設定</h2><div class="card" id="envSyncSettings"><h3>スマホ・PCの共有保存</h3><p id="envSyncStatus" role="status">端末内に保存中：共有プログラムを準備しています。</p><p id="envSyncDetail" class="hint">養液測定・日誌・気象を、ほかのアプリと同じGoogleアカウントで共有します。以前この端末に保存した記録も、ログイン後に共有へ追加します。</p><div class="env-sync-actions"><button id="envLogin" class="green" type="button">Googleでログイン</button><button id="envLogout" class="light" type="button" hidden>ログアウト</button><button id="envRetry" class="light" type="button" onclick="location.reload()">共有を再確認</button></div><details id="envConflict" hidden><summary>別端末の変更を確認</summary><p class="hint">同じ記録を両方の端末で変更しています。保存する内容を選んでください。</p><h3>この端末の入力</h3><pre id="envConflictLocal"></pre><h3>共有済みの内容</h3><pre id="envConflictRemote"></pre><button id="envKeepLocal" class="light" type="button">この端末の内容を共有する</button><button id="envKeepRemote" class="light" type="button">共有済みの内容を使う</button></details></div>
+  <div class="card"><h3>データのバックアップ・復元</h3>
+  <p class="hint">農業日誌と気象データを1つのファイルに保存できます。</p>
+  <div class="settings-actions"><button class="light" onclick="backupData()">全データをバックアップ（JSON）</button><button class="light" onclick="document.getElementById('restoreFile').click()">バックアップから復元</button></div>
+  <input id="restoreFile" type="file" accept=".json,application/json" style="display:none" onchange="restoreData(this)">
+  <p class="hint">記録はこの端末にも保存します。「共有保存済み」を確認するとPC・スマホで共有できます。未共有の変更は通信復帰後に送信します。</p></div>
+  <p class="muted">農業日誌AI・養液／日誌／気象共有版 4.2・月別気温折れ線グラフ（2026-11-05）</p>
+</section>
+</main>
+<nav id="nav" aria-label="メインメニュー">
+<button data-view="home" onclick="showView('home')" aria-current="page"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10l9-7 9 7M5 9v12h5v-7h4v7h5V9"/></svg>ホーム</button>
+<button data-view="history" onclick="showView('history')"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="1"/><path d="M9 8h6M9 12h6M9 16h4"/></svg>履歴</button>
+<button data-view="settings" onclick="showView('settings')"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="8" cy="6" r="2" fill="white"/><circle cx="16" cy="12" r="2" fill="white"/><circle cx="9" cy="18" r="2" fill="white"/></svg>設定</button>
+</nav>
+
+<script id="environment-store">
+// Environment records use independent cloud documents. The browser queue survives reloads.
+window.EnvCore=(()=>{
+ const clone=x=>JSON.parse(JSON.stringify(x));
+ const canonical=x=>JSON.stringify(x,(_k,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.fromEntries(Object.keys(v).sort().map(k=>[k,v[k]])):v);
+ function hash(s){let a=2166136261,b=3339675911;for(let i=0;i<s.length;i++){a=Math.imul(a^s.charCodeAt(i),16777619);b=Math.imul(b^s.charCodeAt(i),2246822519)}return (a>>>0).toString(16).padStart(8,'0')+(b>>>0).toString(16).padStart(8,'0')}
+ const today=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Tokyo'}).format(new Date());
+ function validDay(s){if(typeof s!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(s))return false;const d=new Date(s+'T00:00:00Z');return Number.isFinite(+d)&&d.toISOString().slice(0,10)===s}
+ function validEntry(e){return !!e&&typeof e==='object'&&!Array.isArray(e)&&typeof e.id==='string'&&/^env_[A-Za-z0-9_-]{1,120}$/.test(e.id)&&validDay(e.date)&&typeof e.time==='string'&&/^([01]\d|2[0-3]):[0-5]\d$/.test(e.time)&&typeof e.text==='string'&&e.text.length<=20000&&Array.isArray(e.cats)&&e.cats.every(s=>typeof s==='string')&&Array.isArray(e.tags)&&e.tags.every(s=>typeof s==='string')&&(e.type!=='measurement'||(Array.isArray(e.measurements)&&e.measurements.length>0&&e.measurements.length<=4&&new Set(e.measurements.map(m=>m.house)).size===e.measurements.length&&e.measurements.every(m=>[1,2,3,4].includes(m.house)&&['ph','ec','waterTemp'].every(k=>m[k]===null||typeof m[k]==='number'&&Number.isFinite(m[k]))&&[m.ph,m.ec,m.waterTemp].some(v=>v!==null)&&(m.ph===null||m.ph>=0&&m.ph<=14)&&(m.ec===null||m.ec>=0))))}
+ function normalizeEntries(list){if(!Array.isArray(list))throw Error('日誌データの形式を確認してください');const map=new Map();for(const original of list){const e=clone(original);e.time=e.time||'00:00';e.text=String(e.text??e.memo??'');e.cats=Array.isArray(e.cats)?e.cats:['その他'];e.tags=Array.isArray(e.tags)?e.tags:[];if(typeof e.id!=='string'||!/^env_[A-Za-z0-9_-]{1,120}$/.test(e.id))e.id='env_legacy_'+hash(canonical(e));if(!validEntry(e))throw Error('日誌・計測記録の日付や計測値を確認してください');if(map.has(e.id)&&canonical(map.get(e.id))!==canonical(e))throw Error('同じIDの異なる記録があります');map.set(e.id,e)}return [...map.values()]}
+ function compactWeather(w){if(!w||!validDay(w.date))throw Error('気象の日付が不正です');const daily=w.data?.daily||{};const take=k=>Array.isArray(daily[k])?daily[k][0]:null;const x={date:w.date,data:{daily:{time:[w.date],weather_code:[take('weather_code')],temperature_2m_max:[take('temperature_2m_max')],temperature_2m_min:[take('temperature_2m_min')],precipitation_sum:[take('precipitation_sum')]}},avg:w.avg??null,summary:clone(w.summary||{}),source:w.source||'Open-Meteo（保存済みデータ）',fetchedAt:w.fetchedAt||'',complete:!!w.complete};if(new TextEncoder().encode(canonical(x)).length>100000)throw Error('気象データが大きすぎます');return x}
+ function validWeather(w){try{return canonical(compactWeather(w))===canonical(w)}catch{return false}}
+ function validValue(kind,id,value){if(value===null)return true;return kind==='entries'?validEntry(value)&&value.id===id:kind==='weather'&&validWeather(value)&&value.date===id}
+ function applyRemote(current,op){const before=current?.deleted?null:current?.value??null,version=current?.revision||0;if(!['entries','weather'].includes(op.kind)||!validValue(op.kind,op.id,op.after))throw Error('共有データの形式が不正です');if(canonical(before)===canonical(op.after))return {value:before,deleted:before===null,revision:version,unchanged:true};if(op.kind==='weather'&&before&&op.after){const score=w=>(w.complete?'1':'0')+(w.fetchedAt||'');if(score(before)>score(op.after))return {value:before,deleted:false,revision:version,unchanged:true}}else if(canonical(before)!==canonical(op.before)){const error=Error('別端末で同じ記録が変更されました');error.code='env/conflict';error.current=current;throw error}return {value:clone(op.after),deleted:op.after===null,revision:version+1}}
+ function project(kind,state){const map=new Map(Object.entries(state.remote[kind]||{}).filter(([,r])=>!r.deleted).map(([id,r])=>[id,r.value]));for(const p of state.pending)if(p.kind===kind){if(p.after===null)map.delete(p.id);else map.set(p.id,p.after)}return [...map.values()]}
+ return {clone,canonical,hash,today,validDay,validEntry,normalizeEntries,compactWeather,validWeather,validValue,applyRemote,project};
+})();
+window.EnvStore=(()=>{
+ const C=EnvCore,K='agri_timeline_v1',W='agri_weather_v1',S='agri_environment_sync_v1',B='agri_environment_before_cloud_v1';
+ let startupError=null;
+ function read(){const value=JSON.parse(localStorage.getItem(S)||'null');if(!value||value.version!==1||!Array.isArray(value.pending)||!value.remote?.entries||!value.remote?.weather)throw Error('共有の端末控えを読み取れません。バックアップを保存してください');return value}
+ function atomic(values){const old=Object.fromEntries(Object.keys(values).map(k=>[k,localStorage.getItem(k)]));try{for(const [k,v]of Object.entries(values))localStorage.setItem(k,v)}catch(error){for(const [k,v]of Object.entries(old))try{v===null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch{}throw Error('端末の保存容量が不足しています。バックアップを保存してください')}}
+ const uid=()=> 'env_'+(globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+'_'+Math.random().toString(36).slice(2));
+ function persist(state){atomic({[S]:JSON.stringify(state),[K]:JSON.stringify(C.project('entries',state)),[W]:JSON.stringify(C.project('weather',state))});window.dispatchEvent(new Event('environment-local-state'))}
+ function append(state,kind,before,after){state.pending.push({opId:uid(),kind,id:(after||before)[kind==='entries'?'id':'date'],before:C.clone(before),after:C.clone(after)})}
+ function initialize(){if(localStorage.getItem(S)){read();return}const rawK=localStorage.getItem(K)||'[]',rawW=localStorage.getItem(W)||'[]';const entries=C.normalizeEntries(JSON.parse(rawK)),weatherRaw=JSON.parse(rawW),weather=(Array.isArray(weatherRaw)?weatherRaw:weatherRaw?.date?[weatherRaw]:[]).map(C.compactWeather);const state={version:1,pending:[],remote:{entries:{},weather:{}}};entries.forEach(e=>append(state,'entries',null,e));weather.forEach(w=>append(state,'weather',null,w));const backup=localStorage.getItem(B)||JSON.stringify({app:'農業日誌AI',backupFormat:'agri-diary-json',version:3,exportedAt:new Date().toISOString(),timeline:JSON.parse(rawK),weather:weatherRaw});atomic({[B]:backup,[S]:JSON.stringify(state),[K]:JSON.stringify(entries),[W]:JSON.stringify(weather)})}
+ try{initialize()}catch(e){startupError=e;console.error(e)}
+ function ensure(){if(startupError)throw startupError}
+ function changed(kind,next){ensure();const state=read(),before=C.project(kind,state),key=kind==='entries'?'id':'date',a=new Map(before.map(x=>[x[key],x])),b=new Map(next.map(x=>[x[key],x]));for(const [id,old]of a)if(!b.has(id))append(state,kind,old,null);for(const [id,value]of b)if(C.canonical(a.get(id)??null)!==C.canonical(value))append(state,kind,a.get(id)??null,value);return state}
+ function setEntries(next){const normalized=C.normalizeEntries(next);persist(changed('entries',normalized))}
+ function setWeather(next){persist(changed('weather',next.map(C.compactWeather)))}
+ function restore(entries,weather){ensure();const a=C.normalizeEntries(entries),b=weather.map(C.compactWeather);const state=read();for(const [kind,next]of [['entries',a],['weather',b]]){const key=kind==='entries'?'id':'date',old=new Map(C.project(kind,state).map(x=>[x[key],x])),map=new Map(next.map(x=>[x[key],x]));for(const [id,value]of old)if(!map.has(id))append(state,kind,value,null);for(const [id,value]of map)if(C.canonical(old.get(id)??null)!==C.canonical(value))append(state,kind,old.get(id)??null,value)}persist(state)}
+ function receive(kind,items){ensure();const state=read();for(const [id,value]of items){if(!Number.isSafeInteger(value.revision)||value.revision<1||!C.validValue(kind,id,value.deleted?null:value.value))throw Error('共有記録の形式を確認してください');if((state.remote[kind][id]?.revision||0)<=value.revision)state.remote[kind][id]=value}persist(state)}
+ function acknowledge(op,result){ensure();const state=read();if(result.revision>0&&(state.remote[op.kind][op.id]?.revision||0)<=result.revision)state.remote[op.kind][op.id]=result;state.pending=state.pending.filter(p=>p.opId!==op.opId);persist(state)}
+ function resolve(op,useLocal,current){const state=read();const desired=C.project(op.kind,state).find(x=>x[op.kind==='entries'?'id':'date']===op.id)||null;if(current&&(state.remote[op.kind][op.id]?.revision||0)<=current.revision)state.remote[op.kind][op.id]=current;state.pending=state.pending.filter(p=>p.kind!==op.kind||p.id!==op.id);if(useLocal&&C.canonical(current?.deleted?null:current?.value??null)!==C.canonical(desired))append(state,op.kind,current?.deleted?null:current?.value??null,desired);persist(state)}
+ return {uid,setEntries,setWeather,restore,receive,acknowledge,resolve,state:()=>{ensure();return read()},getError:()=>startupError,backupKey:B};
+})();
+
+</script>
+<script>
+const LAT=35.838, LON=140.667;
+const KEY="agri_timeline_v1";
+const WEATHER_KEY="agri_weather_v1";
+
+function pad(n){return String(n).padStart(2,"0")}
+function todayKey(){
+  const d=new Date();
+  return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
+}
+function loadEntries(){
+  return JSON.parse(localStorage.getItem(KEY)||"[]").filter(x=>x.date===todayKey());
+}
+function saveAll(entries){
+  const all=JSON.parse(localStorage.getItem(KEY)||"[]");
+  const others=all.filter(x=>x.date!==todayKey());
+  EnvStore.setEntries(others.concat(entries));
+}
+
+function classify(text){
+  const cats=[];
+  const rules=[
+    ["播種",/播種|種まき|種をま|播いた/],
+    ["定植",/定植|植え付け|植えた|移植/],
+    ["収穫",/収穫|採った|刈り取/],
+    ["防除",/散布|防除|農薬|薬剤|ベネビア|アグリメック|ディアナ|ファインセーブ|ダブルシューター|プレオ|アニキ|サイモディス|パダン|ダントツ|コルト|ウララ|グレーシア|アディオン|ハチハチ|アドマイヤー|スミチオン/],
+    ["病害虫",/アザミウマ|害虫|虫|病気|病害|白化|食害|カビ|菌/],
+    ["気象",/雨|降雨|土砂降り|晴れ|曇り|風|強風|暑い|寒い|気温|湿度|天気/],
+    ["設備",/ベンチ|ハウス|ハウス内|換気|ポンプ|配管|設備|故障|LED|照明/],
+    ["栽培",/小ネギ|ネギ|生育|成長|葉|根|苗|EC|pH|水耕|培養液/],
+    ["作業",/作業|片付け|掃除|移動|確認|見回り|点検/]
+  ];
+  for(const [name,re] of rules) if(re.test(text)) cats.push(name);
+  return cats.length?cats:["その他"];
+}
+
+function autoTags(text){
+  const rules=[
+    ["アザミウマ",/アザミウマ|スリップス|thrips/i],
+    ["コルト",/コルト/],
+    ["ベネビア",/ベネビア/],
+    ["グレーシア",/グレーシア/],
+    ["ダントツ",/ダントツ/],
+    ["収穫",/収穫|採った|刈り取/],
+    ["播種",/播種|種まき|種をま|播いた/],
+    ["定植",/定植|植え付け|植えた|移植/],
+    ["散布",/散布|防除|農薬|薬剤/],
+    ["雨",/雨|降雨|土砂降り|にわか雨/],
+    ["晴れ",/晴れ|快晴/],
+    ["曇り",/曇り|くもり/],
+    ["谷下",/谷下/],
+    ["ベンチ",/ベンチ/],
+    ["ハウス",/ハウス/],
+    ["小ネギ",/小ネギ|小ねぎ|ネギ|ねぎ/],
+    ["水耕",/水耕|培養液/],
+    ["pH",/pH/i],
+    ["EC",/EC/i],
+    ["気温",/気温|暑い|寒い/],
+    ["湿度",/湿度/],
+    ["設備",/ポンプ|配管|設備|故障|換気|LED|照明/]
+  ];
+  return rules.filter(([_,re])=>re.test(text)).map(([name])=>name);
+}
+function getTags(e){
+  return Array.isArray(e.tags)?e.tags:autoTags(e.text||"");
+}
+function tagsHtml(e){
+  const tags=getTags(e);
+  return tags.length?`<div class="auto-tags">${tags.map(t=>`<span class="tag-chip">#${escapeHtml(t)}</span>`).join("")}</div>`:"";
+}
+
+function saveEntry(){
+  const el=document.getElementById("memo");
+  const text=el.value.trim();
+  if(!text){alert("記録する内容を入力してください。");return;}
+  const now=new Date();
+  const entry={
+    id:EnvStore.uid(),
+    date:todayKey(),
+    time:pad(now.getHours())+":"+pad(now.getMinutes()),
+    text,
+    cats:classify(text),
+    tags:autoTags(text)
+  };
+  const entries=loadEntries();
+  entries.push(entry);
+  entries.sort((a,b)=>a.time.localeCompare(b.time)||String(a.id).localeCompare(String(b.id)));
+  try{saveAll(entries)}catch(error){document.getElementById('saveStatus').textContent='保存できません：'+error.message;return}
+  el.value="";
+  render();
+  updateTodaySummary();
+  document.getElementById("saveStatus").textContent="端末に保存しました。共有状態は画面上部で確認してください。";
+}
+
+function render(){
+  const box=document.getElementById("timeline");
+  const entries=loadEntries();
+  if(!entries.length){
+    box.innerHTML='<div class="empty">まだ今日の記録はありません。<br>気づいたことを1つずつ残してみてください。</div>';
+    return;
+  }
+  box.innerHTML=entries.map(e=>`
+    <div class="entry">
+      <div class="time">${e.time}</div>
+      <div class="entry-body">
+        <div class="tags">🏷 ${(e.cats||["その他"]).map(escapeHtml).join("・")}</div>
+        <div class="text">${escapeHtml(e.type==="measurement"?(e.memo||""):e.text)}</div>
+        ${measurementHtml(e)}${tagsHtml(e)}
+        <div class="original">${e.type==="measurement"?"棟別の計測値として保存":"元の音声・入力内容をそのまま保存"}</div>
+        <button class="delete" onclick="deleteEntry(${escapeHtml(JSON.stringify(String(e.id)))})">削除</button>
+      </div>
+    </div>`).join("");
+}
+function deleteEntry(id){
+  if(!confirm("この記録を削除しますか？"))return;
+  try{saveAll(loadEntries().filter(e=>e.id!==id))}catch(error){alert('削除を保存できません：'+error.message);return}
+  render();
+}
+function clearAll(){
+  if(!loadEntries().length)return;
+  if(!confirm("今日の記録をすべて削除しますか？"))return;
+  try{saveAll([])}catch(error){alert('削除を保存できません：'+error.message);return}
+  render();
+}
+function clearMemo(){document.getElementById("memo").value=""}
+function escapeHtml(s){
+  return s.replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]));
+}
+
+function allEntries(){return JSON.parse(localStorage.getItem(KEY)||"[]");}
+function allWeather(){
+  const raw=JSON.parse(localStorage.getItem(WEATHER_KEY)||"[]");
+  return Array.isArray(raw)?raw:(raw&&raw.date?[raw]:[]);
+}
+function weatherLabel(code){const l={0:"快晴",1:"晴れ",2:"一部曇り",3:"曇り",45:"霧",48:"霧",51:"霧雨",53:"霧雨",55:"強い霧雨",61:"弱い雨",63:"雨",65:"強い雨",71:"雪",73:"雪",75:"強い雪",80:"にわか雨",81:"にわか雨",82:"強いにわか雨",95:"雷雨",96:"雷雨",99:"雷雨"};return l[code]||"—";}
+function dateLabel(s){const [y,m,d]=s.split("-");return `${y}年${Number(m)}月${Number(d)}日`;}
+let selectedHistoryDate=todayKey();
+function openDatePicker(){
+  const p=document.getElementById("datePicker");
+  p.value=selectedHistoryDate;
+  if(p.showPicker) p.showPicker(); else p.click();
+}
+function selectDateFromPicker(date){
+  if(!date)return;
+  selectedHistoryDate=date;
+  document.getElementById("selectedDateLabel").textContent=dateLabel(date);
+  showHistoryDate(date);
+  renderHistoryWeather();
+  ensureWeatherDay(date);
+}
+function showHistoryDate(date){
+  const box=document.getElementById("historyDetail"),es=allEntries().filter(e=>e.date===date).sort((a,b)=>String(a.time||'').localeCompare(String(b.time||''))||String(a.id).localeCompare(String(b.id)));
+  let h=`<div class="history-title">📝 この日のタイムライン</div>`;
+  h+=es.length?es.map(e=>`<div class="entry"><div class="time">${e.time||"—"}</div><div class="entry-body"><div class="tags">🏷 ${(e.cats||["その他"]).map(escapeHtml).join("・")}</div><div class="text">${escapeHtml(e.type==="measurement"?(e.memo||""):e.text||"")}</div>${measurementHtml(e)}${tagsHtml(e)}</div></div>`).join(""):`<div class="empty">この日の農業日誌はありません。</div>`;
+  box.innerHTML=h;
+  renderHistoryWeather();
+}
+
+function searchEntries(){
+  const q=document.getElementById("searchInput").value.trim().toLowerCase();
+  const box=document.getElementById("searchResult");
+  if(!q){box.innerHTML='<div class="empty">検索語を入力してください。</div>';return;}
+  const results=allEntries().filter(e=>{
+    const hay=[e.date,e.time,e.text,(e.cats||[]).join(" "),getTags(e).join(" ")].join(" ").toLowerCase();
+    return hay.includes(q);
+  }).sort((a,b)=>((b.date||"")+" "+(b.time||"")).localeCompare((a.date||"")+" "+(a.time||"")));
+  if(!results.length){box.innerHTML=`<div class="empty">「${escapeHtml(q)}」に一致する記録はありません。</div>`;return;}
+  box.innerHTML=`<div class="result-meta">${results.length}件見つかりました</div>`+
+    results.map(e=>`<div class="entry"><div class="time">${escapeHtml(e.date||"")}<br>${escapeHtml(e.time||"—")}</div><div class="entry-body"><div class="tags">🏷 ${(e.cats||["その他"]).map(escapeHtml).join("・")}</div><div class="text">${escapeHtml(e.type==="measurement"?(e.memo||""):e.text||"")}</div>${measurementHtml(e)}${tagsHtml(e)}</div></div>`).join("");
+}
+
+function backupData(){
+  try{
+    const timeline=JSON.parse(localStorage.getItem(KEY)||"[]");
+    const weatherRaw=JSON.parse(localStorage.getItem(WEATHER_KEY)||"[]");
+    const weather=Array.isArray(weatherRaw)?weatherRaw:(weatherRaw&&weatherRaw.date?[weatherRaw]:[]);
+    const payload={
+      app:"農業日誌AI",
+      backupFormat:"agri-diary-json",
+      version:3,
+      exportedAt:new Date().toISOString(),
+      timeline:Array.isArray(timeline)?timeline:[],
+      weather:weather
+    };
+    const json=JSON.stringify(payload,null,2);
+    if(!json || json.length<50) throw new Error("バックアップデータを作成できませんでした。");
+    const blob=new Blob([json],{type:"application/json;charset=utf-8"});
+    const d=todayKey();
+    const filename=`農業日誌AI_バックアップ_${d}.json`;
+
+    // Android/Chrome向け：まず通常のダウンロードを試す
+    const url=URL.createObjectURL(blob);
+    const a=document.createElement("a");
+    a.href=url;
+    a.download=filename;
+    a.style.display="none";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),3000);
+
+    const kb=Math.max(1,Math.round(blob.size/1024));
+    alert(`バックアップを作成しました。\n\nファイル名：${filename}\nサイズ：約${kb}KB\n記録：${payload.timeline.length}件\n気象データ：${payload.weather.length}日分\n\n「ダウンロード」フォルダに保存されていることを確認してください。`);
+  }catch(e){
+    alert("バックアップの作成に失敗しました。\n\n"+(e&&e.message?e.message:e));
+  }
+}
+
+function restoreData(input){
+  const file=input.files&&input.files[0];
+  if(!file){
+    input.value="";
+    return;
+  }
+
+  const reader=new FileReader();
+
+  reader.onerror=function(){
+    alert("バックアップファイルを読み込めませんでした。");
+    input.value="";
+  };
+
+  reader.onload=function(){
+    try{
+      const text=String(reader.result||"").replace(/^\uFEFF/,"").trim();
+      if(!text) throw new Error("ファイルが空です。");
+
+      let payload=JSON.parse(text);
+
+      // 旧形式にも対応
+      if(payload && payload.data && typeof payload.data==="object"){
+        payload=payload.data;
+      }
+
+      if(!payload || typeof payload!=="object"){
+        throw new Error("JSON形式ではありません。");
+      }
+
+      // 必須項目を確認
+      const isAgriBackup =
+        payload.app==="農業日誌AI" &&
+        (Array.isArray(payload.timeline) || Array.isArray(payload.entries)) &&
+        (Array.isArray(payload.weather) || payload.weather==null);
+
+      if(!isAgriBackup){
+        throw new Error("農業日誌AIのバックアップファイルではありません。");
+      }
+
+      const timeline=Array.isArray(payload.timeline)
+        ? payload.timeline
+        : payload.entries;
+
+      const weather=Array.isArray(payload.weather)
+        ? payload.weather
+        : [];
+
+      if(!confirm(
+        `バックアップを読み込みます。\n\n`+
+        `農業日誌：${timeline.length}件\n`+
+        `気象データ：${weather.length}日分\n\n`+
+        `現在のデータをバックアップ内容に置き換えます。よろしいですか？`
+      )){
+        input.value="";
+        return;
+      }
+
+      EnvStore.restore(timeline,weather);
+
+      // 保存直後に読み戻して確認
+      const checkTimeline=JSON.parse(localStorage.getItem(KEY)||"[]");
+      const checkWeather=JSON.parse(localStorage.getItem(WEATHER_KEY)||"[]");
+
+      if(!Array.isArray(checkTimeline) || checkTimeline.length!==EnvCore.normalizeEntries(timeline).length){
+        throw new Error("農業日誌データの保存確認に失敗しました。");
+      }
+
+      render();
+      showHistoryDate(selectedHistoryDate);
+
+      alert(
+        `データを復元しました。\n\n`+
+        `農業日誌：${checkTimeline.length}件\n`+
+        `気象データ：${Array.isArray(checkWeather)?checkWeather.length:0}日分`
+      );
+
+    }catch(e){
+      alert(
+        "バックアップファイルを復元できませんでした。\n\n"+
+        (e&&e.message?e.message:"ファイル形式を確認してください。")+
+        "\n\n正しい「農業日誌AI_バックアップ_*.json」を選択してください。"
+      );
+    }finally{
+      input.value="";
+    }
+  };
+
+  reader.readAsText(file,"utf-8");
+}
+
+const weatherRequests=new Map();
+function dayOffset(day,n){const d=new Date(day+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10)}
+function weatherHTML(record){if(!record)return '<div>この日の気象データは未取得です。</div>';const d=record.data?.daily||{},val=k=>d[k]?.[0],fmt=(x,u,n=1)=>x==null||!Number.isFinite(Number(x))?'—':Number(x).toFixed(n)+' '+u;return '<div><b>天気</b><span>'+escapeHtml(String(record.summary?.weather||weatherLabel(val('weather_code'))))+'</span></div><div><b>最高気温</b><span>'+fmt(val('temperature_2m_max'),'℃')+'</span></div><div><b>最低気温</b><span>'+fmt(val('temperature_2m_min'),'℃')+'</span></div><div><b>降水量</b><span>'+fmt(val('precipitation_sum'),'mm')+'</span></div><div><b>平均湿度</b><span>'+fmt(record.avg,'%',0)+'</span></div>'}
+function drawWeather(day,target,source){const record=allWeather().find(w=>w.date===day);const box=document.getElementById(target),caption=document.getElementById(source);if(!box||!caption)return;box.innerHTML=weatherHTML(record);caption.textContent=record?dateLabel(day)+'：'+record.source+'（東庄町近郊）'+(day===todayKey()?'／本日分は予報を含みます':'／気象モデル・解析値'):'未取得：日付を選ぶと自動取得します。'}
+function renderHistoryWeather(){drawWeather(selectedHistoryDate,'historyWeather','historyWeatherSource')}
+function summarizeWeather(data,index){const day=data.daily?.time?.[index];if(!EnvCore.validDay(day)||data.daily.temperature_2m_max?.[index]==null||data.daily.temperature_2m_min?.[index]==null)throw Error('この日の気象はまだ提供されていません');const hourly=data.hourly||{},times=hourly.time||[],indices=times.map((time,i)=>time.startsWith(day)?i:-1).filter(i=>i>=0),values=k=>indices.map(i=>hourly[k]?.[i]).filter(v=>v!=null&&Number.isFinite(v));const codes=values('weather_code'),humidity=values('relative_humidity_2m'),rain=values('precipitation');const clear=codes.filter(c=>c===0||c===1).length,cloudy=codes.filter(c=>c===2||c===3).length,wet=codes.filter(c=>[51,53,55,61,63,65,80,81,82,95,96,99].includes(c)).length,thunder=codes.some(c=>[95,96,99].includes(c)),snow=codes.filter(c=>[71,73,75].includes(c)).length;let weather=weatherLabel(data.daily.weather_code?.[index]);if(codes.length){if(thunder)weather='雷雨あり';else if(snow>=2)weather='雪';else if(wet){weather=clear>=codes.length/2&&wet<=4?'晴れ・一時雨':wet>=codes.length/2?'雨':clear>cloudy&&clear>wet?'晴れ・雨あり':'曇り・雨あり'}else weather=clear>=codes.length*.6?'晴れ':cloudy>=codes.length*.6?'曇り':clear>cloudy?'晴れ・一部曇り':'曇り・一部晴れ'}const daily={};for(const key of ['time','weather_code','temperature_2m_max','temperature_2m_min','precipitation_sum'])daily[key]=[data.daily[key]?.[index]??null];return {date:day,data:{daily},avg:humidity.length?humidity.reduce((a,b)=>a+b,0)/humidity.length:null,summary:{weather,totalRain:data.daily.precipitation_sum?.[index]??null,maxRain:rain.length?Math.max(...rain):null},source:'Open-Meteo',fetchedAt:new Date().toISOString(),complete:day<todayKey()}}
+async function fetchWeatherRange(start,end,endpoint){const params=new URLSearchParams({latitude:LAT,longitude:LON,timezone:'Asia/Tokyo',start_date:start,end_date:end,daily:'weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum',hourly:'weather_code,precipitation,relative_humidity_2m'});const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),20000);try{const response=await fetch(endpoint+'?'+params,{signal:controller.signal});if(!response.ok)throw Error('HTTP '+response.status);const data=await response.json();if(data.error||!Array.isArray(data.daily?.time))throw Error(data.reason||'気象データがありません');return data.daily.time.flatMap((day,i)=>{try{const r=summarizeWeather(data,i);r.source=endpoint.includes('archive')?'Open-Meteo／過去気象':endpoint.includes('/jma')?'Open-Meteo／JMAモデル':'Open-Meteo／直近の気象';return [r]}catch{return []}})}finally{clearTimeout(timer)}}
+function saveWeatherRecords(incoming,onlyMissing=false){const map=new Map(allWeather().map(w=>[w.date,w]));for(const w of incoming)if(!onlyMissing||!map.has(w.date)||!map.get(w.date).complete&&w.date<todayKey())map.set(w.date,w);EnvStore.setWeather([...map.values()].sort((a,b)=>a.date.localeCompare(b.date)));drawWeather(todayKey(),'weather','source');renderHistoryWeather()}
+async function ensureWeatherDay(day,force=false){if(!EnvCore.validDay(day)||day>todayKey()){if(day===selectedHistoryDate)document.getElementById('historyWeatherSource').textContent='未来の日付の気象履歴はありません。';return}const saved=allWeather().find(w=>w.date===day);if(!force&&saved&&(day===todayKey()||saved.complete)){renderHistoryWeather();return}if(weatherRequests.has(day))return weatherRequests.get(day);const job=(async()=>{const source=day===todayKey()?'source':'historyWeatherSource';if(day===todayKey()||day===selectedHistoryDate)document.getElementById(source).textContent=dateLabel(day)+'の気象を取得中…';try{const endpoint=day===todayKey()?'https://api.open-meteo.com/v1/jma':day>=dayOffset(todayKey(),-7)?'https://api.open-meteo.com/v1/forecast':'https://archive-api.open-meteo.com/v1/archive';let result=await fetchWeatherRange(day,day,endpoint);if(!result.some(r=>r.date===day)&&day>=dayOffset(todayKey(),-92)&&day<todayKey())result=await fetchWeatherRange(day,day,'https://api.open-meteo.com/v1/forecast');if(!result.some(r=>r.date===day))throw Error('この日の気象はまだ提供されていません');saveWeatherRecords(result)}catch(error){if(day===todayKey()||day===selectedHistoryDate)document.getElementById(source).textContent='取得できませんでした：'+error.message+(saved?'。保存済みの値を表示しています。':'。通信と気象の提供期間を確認してください。')}finally{weatherRequests.delete(day)}})();weatherRequests.set(day,job);return job}
+async function loadWeather(){drawWeather(todayKey(),'weather','source');return ensureWeatherDay(todayKey(),true)}
+async function backfillWeather(){try{const today=todayKey(),yesterday=dayOffset(today,-1),dates=allEntries().map(e=>e.date).filter(d=>d<=yesterday),earliest=dates.length?dates.sort()[0]:dayOffset(today,-7),start=earliest<dayOffset(today,-90)?dayOffset(today,-90):earliest>dayOffset(today,-7)?dayOffset(today,-7):earliest,boundary=dayOffset(today,-7);const map=new Map(allWeather().map(w=>[w.date,w]));const missing=[];for(let d=start;d<=yesterday;d=dayOffset(d,1))if(!map.has(d)||!map.get(d).complete)missing.push(d);for(const historical of [true,false]){const group=missing.filter(d=>historical?d<boundary:d>=boundary);if(!group.length)continue;for(let a=group[0];a<=group.at(-1);a=dayOffset(a,31)){const b=dayOffset(a,30)<group.at(-1)?dayOffset(a,30):group.at(-1);try{saveWeatherRecords(await fetchWeatherRange(a,b,historical?'https://archive-api.open-meteo.com/v1/archive':'https://api.open-meteo.com/v1/forecast'),true)}catch(e){console.warn('過去気象は次の起動時に再取得します',e)}}}}catch(error){console.warn(error)}}
+
+</script>
+<script>
+function updateTodaySummary(){
+ const entries=loadEntries();
+ document.getElementById('todaySummary').textContent=entries.length?entries.length+'件の記録があります':'まだ今日の記録はありません';
+}
+function showView(name){const current=document.querySelector('.view:not([hidden])')?.id;if(current!==name&&window.FarmUI?.dirty()&&!FarmUI.allow())return false;
+ const target=document.getElementById(name);
+ if(!target||!target.classList.contains('view'))return;
+ document.querySelectorAll('.view').forEach(el=>el.hidden=el!==target);
+ document.querySelectorAll('#nav button').forEach(el=>{
+   if(el.dataset.view===(['measure','record','today'].includes(name)?'home':name))el.setAttribute('aria-current','page');
+   else el.removeAttribute('aria-current');
+ });
+ if(name==='today')render();
+ if(name==='history'){showHistoryDate(selectedHistoryDate);window.EnvironmentMeasurements?.render();}
+ if(name==='home')updateTodaySummary();
+ if(name==='history'){ensureWeatherDay(selectedHistoryDate);window.EnvironmentMonthly?.render();window.EnvironmentMonthly?.load();}
+ window.scrollTo(0,0);
+ if(name==='record')document.getElementById('saveStatus').textContent='';FarmUI.changed(name);return true;
+}
+document.getElementById('workToday').textContent=dateLabel(todayKey());
+if(typeof ResizeObserver!=='undefined')new ResizeObserver(()=>{
+ document.body.style.paddingBottom=(document.getElementById('nav').getBoundingClientRect().height+24)+'px';
+}).observe(document.getElementById('nav'));
+</script><script>
+let measurementEditId=null;
+function resetMeasurements(ask){
+ if(ask&&!confirm('入力中の計測値をクリアしますか？'))return;
+ measurementEditId=null;
+ for(let n=1;n<=4;n++)for(const f of ['ph','ec','temp'])document.getElementById(f+n).value='';
+ const now=new Date();
+ document.getElementById('measureDate').value=todayKey();
+ document.getElementById('measureTime').value=pad(now.getHours())+':'+pad(now.getMinutes());
+ document.getElementById('measureMemo').value='';
+ document.getElementById('measureHeading').textContent='1〜4棟の計測を記録';
+ document.getElementById('measureSave').textContent='計測値を保存する';
+ document.getElementById('measureStatus').textContent='';
+}
+function measurementHtml(e){
+ if(e.type!=='measurement'||!Array.isArray(e.measurements))return '';
+ const value=(v,digits)=>v==null?'—':escapeHtml(digits===undefined?String(v):Number(v).toFixed(digits));
+ return '<table class="measure-table"><caption>棟別の計測値</caption><thead><tr><th scope="col">棟</th><th scope="col">pH</th><th scope="col">EC<br>mS/cm</th><th scope="col">水温<br>℃</th></tr></thead><tbody>'+e.measurements.map(m=>'<tr><th scope="row">'+value(m.house)+'棟目</th><td>'+value(m.ph,1)+'</td><td>'+value(m.ec,2)+'</td><td>'+value(m.waterTemp,1)+'</td></tr>').join('')+'</tbody></table><button type="button" class="light measure-edit" onclick="editMeasurement('+JSON.stringify(String(e.id)).replaceAll('"','&quot;')+')">計測値を修正</button>';
+}
+function saveMeasurements(){
+ const status=document.getElementById('measureStatus');
+ try{
+ const date=document.getElementById('measureDate').value,time=document.getElementById('measureTime').value;
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||!/^\d{2}:\d{2}$/.test(time))throw Error('計測日と計測時刻を入力してください。');
+ const measurements=[];
+ for(let n=1;n<=4;n++){
+ const row={house:n};
+ for(const [field,key] of [['ph','ph'],['ec','ec'],['temp','waterTemp']]){
+ const input=document.getElementById(field+n),raw=input.value.trim();
+ if(input.validity&&input.validity.badInput)throw Error(n+'棟目の数値を確認してください。');
+ row[key]=raw===''?null:Number(raw);
+ if(raw!==''&&!Number.isFinite(row[key]))throw Error(n+'棟目の数値を確認してください。');
+ }
+ if(row.ph!==null&&(row.ph<0||row.ph>14))throw Error(n+'棟目のpHは0〜14で入力してください。');
+ if(row.ec!==null&&row.ec<0)throw Error(n+'棟目のECは0以上で入力してください。');
+ if([row.ph,row.ec,row.waterTemp].some(v=>v!==null))measurements.push(row);
+ }
+ if(!measurements.length)throw Error('少なくとも1つの計測値を入力してください。');
+ const memo=document.getElementById('measureMemo').value.trim(),all=allEntries();
+ const index=measurementEditId===null?-1:all.findIndex(e=>e.id===measurementEditId);
+ if(measurementEditId!==null&&index<0)throw Error('修正対象の記録が見つかりません。履歴を確認してください。');
+ const id=index<0?EnvStore.uid():measurementEditId;
+ const text=measurements.map(m=>m.house+'棟目：pH '+(m.ph??'未計測')+' / EC '+(m.ec??'未計測')+' mS/cm / 水温 '+(m.waterTemp??'未計測')+' ℃').join('\n')+(memo?'\nメモ：'+memo:'');
+ const entry={...(index<0?{}:all[index]),id,date,time,type:'measurement',measurements,memo,text,cats:['栽培','計測'],tags:['計測','pH','EC','水温',...measurements.map(m=>m.house+'棟目')]};
+ if(index<0)all.push(entry);else all[index]=entry;
+ EnvStore.setEntries(all);
+ const edited=index>=0;
+ resetMeasurements(false);FarmUI.clean();
+ selectedHistoryDate=date;
+ document.getElementById('selectedDateLabel').textContent=dateLabel(date);
+ showHistoryDate(date);render();updateTodaySummary();
+ if(document.getElementById('searchInput').value.trim())searchEntries();
+ status.textContent=(edited?'計測値を修正しました。':'計測値を端末に保存しました。')+dateLabel(date)+' '+time+'・'+measurements.length+'棟分。共有状態は画面上部で確認してください。';
+ }catch(error){status.textContent='保存できません：'+error.message;}
+}
+function editMeasurement(id){
+ const e=allEntries().find(e=>e.id===id&&e.type==='measurement');
+ if(!e){alert('計測記録が見つかりません。');return;}
+ const hasDraft=document.getElementById('measureMemo').value.trim()||[1,2,3,4].some(n=>['ph','ec','temp'].some(f=>document.getElementById(f+n).value!==''));
+ if(hasDraft&&!confirm('計測欄の入力内容を、この記録の内容に置き換えますか？'))return;
+ resetMeasurements(false);measurementEditId=id;
+ document.getElementById('measureDate').value=e.date;
+ document.getElementById('measureTime').value=e.time;
+ document.getElementById('measureMemo').value=e.memo||'';
+ for(const m of e.measurements||[]){
+ if(![1,2,3,4].includes(m.house))continue;
+ document.getElementById('ph'+m.house).value=m.ph??'';
+ document.getElementById('ec'+m.house).value=m.ec??'';
+ document.getElementById('temp'+m.house).value=m.waterTemp??'';
+ }
+ document.getElementById('measureHeading').textContent='計測値を修正';
+ document.getElementById('measureSave').textContent='修正内容を保存する';
+ showView('measure');FarmUI.clean();
+}
+function openMeasurementHistory(){showView('history');}
+resetMeasurements(false);
+</script>
+
+<script>
+try{document.getElementById('selectedDateLabel').textContent=dateLabel(selectedHistoryDate);showHistoryDate(selectedHistoryDate);render();updateTodaySummary();drawWeather(todayKey(),'weather','source');loadWeather().then(backfillWeather);}catch(e){document.getElementById('envSyncStatus').textContent='記録の読み込みを確認してください：'+e.message;}
+window.addEventListener('environment-local-state',()=>{if(document.getElementById('envSyncDetail')){try{const n=EnvStore.state().pending.length;document.getElementById('envSyncDetail').textContent='未共有の変更：'+n+'件。養液測定・日誌・保存した気象を同じGoogleアカウントで共有します。'}catch{}}});
+</script>
+<script type="module" id="environment-cloud">
+(async()=>{
+ const C=EnvCore,S=EnvStore,$=id=>document.getElementById(id),OWNER='ZSbRiqTgDyVBxKf4SJTN5k1KiQP2';
+ let user=null,epoch=0,busy=false,ready=false,conflict=null,unsubs=[],received=new Set(),lastError='';
+ const count=()=>{try{return S.state().pending.length}catch{return 0}};
+ function status(text){$('envSyncStatus').textContent=text;$('envSyncDetail').textContent=lastError||('未共有の変更：'+count()+'件。養液測定・日誌・保存した気象を同じGoogleアカウントで共有します。');$('envSyncButton').textContent=user&&ready&&!busy&&!count()&&!conflict&&!lastError?'共有保存済み':user?'共有を確認':'端末保存';}
+ function repaint(){try{render();updateTodaySummary();showHistoryDate(selectedHistoryDate);renderHistoryWeather();drawWeather(todayKey(),'weather','source');if($('searchInput').value.trim())searchEntries()}catch(e){console.warn(e)}}
+ function changeStatus(){if(S.getError()){status(S.getError().message);return}if(conflict){status('別端末の変更あり：内容を確認してください');return}if(lastError){status('共有を確認できません');return}if(!user){status('端末内に保存中：共有にはGoogleログインが必要です');return}if(!navigator.onLine){status('オフライン：変更を端末に保持しています');return}if(!ready){status('共有内容を読み込み中…');return}status(busy?'共有に保存中…':count()?'端末に保存済み・共有へ送信待ち':'共有保存済み')}
+ window.addEventListener('environment-local-state',()=>{changeStatus();flush()});
+ window.environmentSaveMessage=()=>count()?'端末に保存しました。共有状態を確認してください。':'共有保存済みです。';
+ $('envSyncButton').onclick=()=>{showView('settings');$('envSyncSettings').scrollIntoView({block:'start',behavior:'smooth'})};
+ function showConflict(op,current){conflict={op,current};if(current)S.receive(op.kind,[[op.id,current]]);$('envConflict').hidden=false;const local=S.state().pending.filter(p=>p.kind===op.kind&&p.id===op.id).at(-1)?.after??null;$('envConflictLocal').textContent=JSON.stringify(local,null,2);$('envConflictRemote').textContent=JSON.stringify(current?.deleted?null:current?.value??null,null,2);changeStatus()}
+ function resolve(useLocal){if(!conflict)return;const {op,current}=conflict;S.resolve(op,useLocal,current);conflict=null;$('envConflict').hidden=true;repaint();changeStatus();flush()}
+ $('envKeepLocal').onclick=()=>resolve(true);$('envKeepRemote').onclick=()=>resolve(false);
+ if(S.getError()){lastError=S.getError().message;changeStatus();return}
+ try{
+ const [app,authSDK,dbSDK]=await Promise.all([import('https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js'),import('https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js'),import('https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js')]);
+ const config={apiKey:'AIzaSyCKSWObv6oueliMX7bRhTTsAy3nS065Zvg',authDomain:'farm-ai-system.firebaseapp.com',projectId:'farm-ai-system',storageBucket:'farm-ai-system.firebasestorage.app',messagingSenderId:'469927403647',appId:'1:469927403647:web:cd05e7ddc50d33ac169f4a'};
+ const auth=authSDK.getAuth(app.initializeApp(config)),db=dbSDK.getFirestore();
+ function decode(kind,id,data){if(data.schemaVersion!==1||!Number.isSafeInteger(data.revision)||data.revision<1||typeof data.payloadJson!=='string'||typeof data.deleted!=='boolean')throw Error('共有記録の形式が違います');const value=JSON.parse(data.payloadJson);if(data.deleted&&value!==null||!data.deleted&&value===null||!C.validValue(kind,id,value))throw Error('共有記録の形式が違います');return {value,deleted:data.deleted,revision:data.revision}}
+ function fail(error){ready=false;lastError=error.code==='permission-denied'?'Firebaseの養液・日誌用ルールを追加してください。端末の記録は保持しています。':error.message;changeStatus()}
+ function subscribe(){unsubs.forEach(fn=>fn());unsubs=[];received=new Set();ready=false;const token=epoch;for(const kind of ['entries','weather']){const ref=dbSDK.collection(db,'environment_accounts',OWNER,kind);unsubs.push(dbSDK.onSnapshot(ref,{includeMetadataChanges:true},snapshot=>{if(token!==epoch||!user||snapshot.metadata.fromCache||snapshot.metadata.hasPendingWrites)return;try{const items=snapshot.docs.map(doc=>[doc.id,decode(kind,doc.id,doc.data())]);S.receive(kind,items);received.add(kind);ready=received.size===2;lastError='';repaint();changeStatus();flush()}catch(e){fail(e)}},error=>{if(token===epoch)fail(error)}))}}
+ async function flushImpl(){if(busy||!user||!ready||!navigator.onLine||conflict)return;busy=true;const token=epoch;changeStatus();try{while(token===epoch&&user&&navigator.onLine&&ready&&!conflict){const op=S.state().pending[0];if(!op)break;const ref=dbSDK.doc(db,'environment_accounts',OWNER,op.kind,op.id);let current=null;try{const result=await dbSDK.runTransaction(db,async tx=>{const snapshot=await tx.get(ref);if(token!==epoch)throw Error('ログインが変わりました');current=snapshot.exists()?decode(op.kind,op.id,snapshot.data()):null;const next=C.applyRemote(current,op);if(!next.unchanged)tx.set(ref,{schemaVersion:1,revision:next.revision,deleted:next.deleted,payloadJson:C.canonical(next.value),updatedAt:dbSDK.serverTimestamp()});return next});if(token!==epoch)return;S.acknowledge(op,result);lastError='';}catch(error){if(token!==epoch)return;if(error.code==='env/conflict'){showConflict(op,current);return}lastError=error.code==='permission-denied'?'Firebaseの養液・日誌用ルールを追加してください。':error.message;return}}}finally{busy=false;if(token===epoch){repaint();changeStatus()}}}
+ window.environmentFlush=flushImpl;
+ $('envLogin').onclick=async()=>{try{lastError='';await authSDK.signInWithPopup(auth,new authSDK.GoogleAuthProvider())}catch(e){if(e.code==='auth/popup-blocked'){try{await authSDK.signInWithRedirect(auth,new authSDK.GoogleAuthProvider())}catch(error){lastError=error.message}}else lastError=e.message;changeStatus()}};
+ $('envLogout').onclick=async()=>{if(busy){alert('共有保存が終わってから操作してください');return}await authSDK.signOut(auth)};
+ $('envRetry').onclick=()=>{lastError='';if(user&&!ready)subscribe();else flush();changeStatus()};
+ authSDK.getRedirectResult(auth).catch(e=>{lastError=e.message;changeStatus()});
+ authSDK.onAuthStateChanged(auth,u=>{epoch++;unsubs.forEach(fn=>fn());unsubs=[];user=u?.uid===OWNER?u:null;ready=false;lastError=u&&!user?'ほかのアプリと同じGoogleアカウントを選択してください。':'';$('envLogin').hidden=!!user;$('envLogout').hidden=!u;conflict=null;$('envConflict').hidden=true;changeStatus();if(user)subscribe()});
+ window.addEventListener('online',()=>{lastError='';if(user&&!ready)subscribe();else flush();changeStatus();ensureWeatherDay(selectedHistoryDate);backfillWeather()});
+ window.addEventListener('offline',changeStatus);
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden){repaint();if(user&&!ready)subscribe();else flush()}});
+ window.addEventListener('storage',event=>{if(['agri_environment_sync_v1','agri_timeline_v1','agri_weather_v1'].includes(event.key)){repaint();changeStatus();flush()}});
+ }catch(error){lastError='共有プログラムを読み込めません。オンラインで再読み込みしてください。'+error.message;changeStatus()}
+ function flush(){window.environmentFlush?.()}
+ changeStatus();
+})();
+
+</script>
+<script id="monthly-temperature-script">
+(()=>{
+ const $=id=>document.getElementById(id),NS='http://www.w3.org/2000/svg';
+ const requests=new Map();let selectedDay='',redrawTimer,retryTimer;
+ const finite=value=>value!==null&&value!==undefined&&value!==''&&Number.isFinite(Number(value));
+ function daysInMonth(month){if(!/^\d{4}-\d{2}$/.test(month))return [];const [year,m]=month.split('-').map(Number);if(year<1900||year>2199||m<1||m>12)return [];const n=new Date(Date.UTC(year,m,0)).getUTCDate();return Array.from({length:n},(_,i)=>month+'-'+String(i+1).padStart(2,'0'))}
+ function monthRows(month,records,today){const byDate=new Map(records.map(r=>[r.date,r]));return daysInMonth(month).map(date=>{const record=byDate.get(date),daily=record?.data?.daily,max=daily?.temperature_2m_max?.[0],min=daily?.temperature_2m_min?.[0],valid=date<=today&&finite(max)&&finite(min)&&Number(max)>=Number(min);return {date,max:valid?Number(max):null,min:valid?Number(min):null,future:date>today}})}
+ function axisDomain(rows){const values=rows.flatMap(r=>r.max===null?[]:[r.max,r.min]);if(!values.length)return {min:0,max:10,step:5};let lo=Math.min(0,...values),hi=Math.max(0,...values);if(lo===hi)hi=lo+5;const raw=(hi-lo)/5,base=10**Math.floor(Math.log10(raw)),factor=raw/base,step=(factor<=1?1:factor<=2?2:factor<=5?5:10)*base;lo=Math.floor(lo/step)*step;hi=Math.ceil(hi/step)*step;if(lo===hi)hi+=step;return {min:lo,max:hi,step}}
+ function acquisitionRanges(month,records,today){const rows=monthRows(month,records,today),needed=new Set(rows.filter(r=>!r.future&&r.max===null).map(r=>r.date)),boundary=dayOffset(today,-7),plans=[];for(const historical of [true,false]){const days=[...needed].filter(d=>historical?d<boundary:d>=boundary);if(days.length)plans.push({start:days[0],end:days.at(-1),endpoint:historical?'https://archive-api.open-meteo.com/v1/archive':'https://api.open-meteo.com/v1/forecast',dates:days})}return plans}
+ const currentMonth=()=>$('temperatureMonth').value||todayKey().slice(0,7);
+ const fmt=value=>value===null?'未取得':value.toFixed(1)+'℃';
+ function element(tag,attrs={},text){const node=document.createElementNS(NS,tag);for(const [k,v]of Object.entries(attrs))node.setAttribute(k,String(v));if(text!==undefined)node.textContent=text;return node}
+ function pick(date){selectedDay=date;selectDateFromPicker(date);render();}
+ function draw(rows){
+ const wrap=$('temperatureChart'),width=Math.max(280,Math.round(wrap.getBoundingClientRect().width)||320),height=260,left=42,right=8,top=24,bottom=34,plotW=width-left-right,plotH=height-top-bottom,domain=axisDomain(rows),y=value=>top+(domain.max-value)/(domain.max-domain.min)*plotH,zero=y(0),step=plotW/(rows.length||1),x=i=>left+(i+.5)*step;
+ const svg=element('svg',{viewBox:`0 0 ${width} ${height}`,width:'100%',height,role:'img','aria-labelledby':'temperatureSvgTitle temperatureSvgDescription'});
+ svg.append(element('title',{id:'temperatureSvgTitle'},currentMonth()+'の日別最高・最低気温'),element('desc',{id:'temperatureSvgDescription'},'横軸は日、縦軸は気温（摂氏）。赤色が最高気温、青色が最低気温。未取得日は線を途切れさせ、未来日は表示しません。日を選ぶと詳しい値と日誌を表示します。'));
+ const selectedIndex=rows.findIndex(row=>row.date===selectedDay);
+ if(selectedIndex>=0)svg.append(element('rect',{x:left+selectedIndex*step,y:top,width:step,height:plotH,fill:'#e6f2e9'}));
+ svg.append(element('text',{x:left,y:14,fill:'#52695b','font-size':12},'気温（℃）'));
+ for(let v=domain.min;v<=domain.max+domain.step*.01;v+=domain.step){const value=Math.abs(v)<1e-8?0:v,yy=y(value);svg.append(element('line',{x1:left,y1:yy,x2:width-right,y2:yy,stroke:value===0?'#849b8c':'#e1e9e3','stroke-width':value===0?1.2:1}),element('text',{x:left-7,y:yy+4,fill:'#52695b','text-anchor':'end','font-size':12},String(Number(value.toFixed(3)))))}
+ for(const [key,color] of [['max','#d32f2f'],['min','#1976d2']]){
+  let path='',connected=false;
+  rows.forEach((row,i)=>{if(row.future||row[key]===null){connected=false;return}path+=(connected?' L ':' M ')+x(i)+' '+y(row[key]);connected=true});
+  svg.append(element('path',{'data-temperature-series':key,d:path.trim(),fill:'none',stroke:color,'stroke-width':2,'stroke-linejoin':'round','stroke-linecap':'round'}));
+  rows.forEach((row,i)=>{if(!row.future&&row[key]!==null)svg.append(element('circle',{cx:x(i),cy:y(row[key]),r:2.5,fill:color}))});
+ }
+ const tickDays=new Set([1,5,10,15,20,25,rows.length]);
+ for(const [i,row] of rows.entries()){
+  const cx=x(i);if(tickDays.has(i+1))svg.append(element('text',{x:cx,y:height-13,fill:'#52695b','text-anchor':'middle','font-size':12},String(i+1)));
+  if(row.future)continue;
+  const group=element('g',{'data-temperature-day':row.date,role:'button',tabindex:0,'aria-label':dateLabel(row.date)+'、最高 '+fmt(row.max)+'、最低 '+fmt(row.min)});
+  group.append(element('title',{},`${dateLabel(row.date)}　最高 ${fmt(row.max)}／最低 ${fmt(row.min)}`));
+  if(row.max===null)group.append(element('text',{x:cx,y:zero-5,fill:'#7c8e82','text-anchor':'middle','font-size':11},'·'));
+  group.append(element('rect',{x:left+i*step,y:top,width:step,height:plotH,fill:'transparent'}));
+  group.addEventListener('click',()=>pick(row.date));group.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();pick(row.date)}});svg.append(group);
+ }
+ svg.append(element('text',{x:width-right,y:height-1,fill:'#52695b','text-anchor':'end','font-size':11},'日'));wrap.replaceChildren(svg)
+ }
+ function render(){const month=currentMonth(),rows=monthRows(month,allWeather(),todayKey()),elapsed=rows.filter(r=>!r.future),available=elapsed.filter(r=>r.max!==null),missing=elapsed.length-available.length;draw(rows);$('temperatureNext').disabled=month>=todayKey().slice(0,7);$('temperatureCaption').textContent=month.replace('-','年')+'月：'+available.length+'日分を表示'+(missing?'／未取得 '+missing+'日':'')+'。当日分は予報を含みます。';if(selectedDay&&!rows.some(r=>r.date===selectedDay))selectedDay='';const row=rows.find(r=>r.date===selectedDay);$('temperatureSelected').textContent=row?dateLabel(row.date)+'　最高 '+fmt(row.max)+' ／ 最低 '+fmt(row.min):'点をタップすると、その日の気温と下の日誌を確認できます。';$('temperatureChart').hidden=!available.length;$('temperatureEmpty').hidden=!!available.length;$('temperatureEmpty').textContent=elapsed.length?'この月の気象データは未取得です。取得できた日から表示します。':'未来の月の気象履歴はありません。';$('temperatureTableBody').replaceChildren(...rows.map(row=>{const tr=document.createElement('tr');for(const value of [String(Number(row.date.slice(-2)))+'日',row.future?'—':fmt(row.max),row.future?'—':fmt(row.min)]){const td=document.createElement('td');td.textContent=value;tr.append(td)}return tr}));return {rows,missing}}
+ async function loadMonth(){clearTimeout(retryTimer);const month=currentMonth();if(!daysInMonth(month).length)return;if(requests.has(month))return requests.get(month);const job=(async()=>{const status=$('temperatureFetchStatus');const {missing}=render();if(!missing){status.textContent='保存済みの月間データを表示しています。';return}if(!navigator.onLine){status.textContent='オフラインです。保存済みの気象だけ表示しています。';return}status.textContent='未取得日の気象を取得中…';if(month===currentMonth())$('temperatureFill').disabled=true;const errors=[];try{for(const plan of acquisitionRanges(month,allWeather(),todayKey())){try{const records=await fetchWeatherRange(plan.start,plan.end,plan.endpoint);const wanted=new Set(plan.dates);const stillMissing=new Set(monthRows(month,allWeather(),todayKey()).filter(r=>!r.future&&r.max===null).map(r=>r.date));saveWeatherRecords(records.filter(r=>wanted.has(r.date)&&stillMissing.has(r.date)&&r.date<=todayKey()),false)}catch(e){errors.push(e.message)}}if(month===currentMonth()){const result=render();status.textContent=result.missing?'未取得 '+result.missing+'日。'+(errors.length?'取得できませんでした：'+errors.join('／'):'提供待ちのため、後ほど自動で再取得します。'):'月間の気象データを取得しました。'}}finally{if(month===currentMonth()){$('temperatureFill').disabled=false;if(monthRows(month,allWeather(),todayKey()).some(r=>!r.future&&r.max===null))retryTimer=setTimeout(()=>{if(!$('history').hidden&&!document.hidden)loadMonth()},60000)}requests.delete(month)}})();requests.set(month,job);try{return await job}finally{requests.delete(month)}}
+ function changeMonth(offset){const [year,m]=currentMonth().split('-').map(Number),d=new Date(Date.UTC(year,m-1+offset,1));$('temperatureMonth').value=d.toISOString().slice(0,7);selectedDay='';render();loadMonth()}
+ $('temperatureMonth').value=todayKey().slice(0,7);$('temperatureMonth').max=todayKey().slice(0,7);$('temperatureMonth').min='1900-01';$('temperatureMonth').onchange=()=>{selectedDay='';$('temperatureFill').disabled=false;render();loadMonth()};$('temperaturePrev').onclick=()=>changeMonth(-1);$('temperatureNext').onclick=()=>changeMonth(1);$('temperatureFill').onclick=loadMonth;
+ window.addEventListener('online',()=>{if(!$('history').hidden)loadMonth()});
+ window.addEventListener('focus',()=>{if(!$('history').hidden&&!document.hidden)loadMonth()});
+ window.EnvironmentMonthly={daysInMonth,monthRows,axisDomain,acquisitionRanges,render,load:loadMonth};
+ window.addEventListener('environment-local-state',()=>{clearTimeout(redrawTimer);redrawTimer=setTimeout(()=>render(),0)});
+ if(typeof ResizeObserver!=='undefined')new ResizeObserver(()=>render()).observe($('temperatureChart'));
+ render();
+})();
+
+</script>
+
+<script id="monthly-measurements-script">
+(()=>{
+ const $=id=>document.getElementById(id);
+ const validMonth=month=>/^\d{4}-(0[1-9]|1[0-2])$/.test(month)&&month>='1900-01'&&month<='2199-12';
+ function monthEntries(entries,month){
+  if(!validMonth(month))return [];
+  return entries.filter(e=>e.type==='measurement'&&Array.isArray(e.measurements)&&typeof e.date==='string'&&e.date.startsWith(month+'-'))
+   .sort((a,b)=>b.date.localeCompare(a.date)||String(b.time||'').localeCompare(String(a.time||''))||String(b.id).localeCompare(String(a.id)));
+ }
+ function render(){
+  const month=$('measurementMonth').value;
+  if(!validMonth(month)){
+   $('measurementMonthSummary').textContent='測定月を選択してください。';
+   $('measurementMonthList').innerHTML='';
+   return;
+  }
+  const entries=monthEntries(allEntries(),month),days=new Set(entries.map(e=>e.date)).size;
+  $('measurementMonthSummary').textContent=Number(month.slice(0,4))+'年'+Number(month.slice(5))+'月：測定 '+entries.length+'件（'+days+'日分）';
+  $('measurementMonthPrev').disabled=month==='1900-01';
+  $('measurementMonthNext').disabled=month==='2199-12';
+  $('measurementMonthList').innerHTML=entries.length?entries.map(e=>'<article class="history-detail"><h4 class="history-title">'+escapeHtml(dateLabel(e.date))+' '+escapeHtml(e.time||'—')+'</h4>'+measurementHtml(e)+(e.memo?'<div class="text">'+escapeHtml(e.memo)+'</div>':'')+'</article>').join(''):'<div class="empty">この月の測定記録はありません。</div>';
+ }
+ function changeMonth(offset){
+  const month=$('measurementMonth').value;
+  const from=validMonth(month)?month:todayKey().slice(0,7),[year,m]=from.split('-').map(Number);
+  const next=new Date(Date.UTC(year,m-1+offset,1)).toISOString().slice(0,7);
+  if(!validMonth(next))return;
+  $('measurementMonth').value=next;render();
+ }
+ $('measurementMonth').value=todayKey().slice(0,7);
+ $('measurementMonth').onchange=render;
+ $('measurementMonthPrev').onclick=()=>changeMonth(-1);
+ $('measurementMonthNext').onclick=()=>changeMonth(1);
+ window.addEventListener('environment-local-state',render);
+ window.addEventListener('storage',event=>{if(event.key==='agri_timeline_v1'||event.key===null)render()});
+ window.EnvironmentMeasurements={monthEntries,render};
+ render();
+})();
+</script>
+
+
+
+
+
+
+
+
+
+
+
+
+
+<script>
+FarmUI.mount({id:'environment',name:'環境・日誌',root:'home',hub:'./farm-home.html',read:()=>document.querySelector('.view:not([hidden])')?.id||'home',go:showView,status:'#envSyncButton',names:{home:'環境・日誌トップ',measure:'養液測定',record:'日誌の入力',today:'今日のタイムライン',history:'日誌・測定の履歴',settings:'設定・バックアップ'},drafts:{measure:'#measureForm input,#measureForm textarea',record:'#memo'},navLabels:{'[data-view="home"]':'環境トップ','[data-view="history"]':'日誌・測定','[data-view="settings"]':'設定・保存'},oldBacks:['.view>.back']});
+</script>
+</body></html>
