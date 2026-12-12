@@ -29,5 +29,11 @@
       "type": "image/png",
       "purpose": "maskable"
     }
+  ],
+  "shortcuts": [
+    {
+      "name": "アイコン設定",
+      "url": "./farm-home.html?panel=settings"
+    }
   ]
 }
